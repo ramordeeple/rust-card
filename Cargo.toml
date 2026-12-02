@@ -1,3 +1,5 @@
+# GNU/Linux builds use clang with mold via .cargo/config.toml.
+
 [package]
 name = "rust-card"
 version = "0.1.0"
