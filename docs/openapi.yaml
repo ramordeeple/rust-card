@@ -1,0 +1,907 @@
+openapi: 3.0.1
+info:
+  title: Bankcards API
+  description: 'Система управления картами: CRUD, переводы, фильтры/пагинация, JWT.
+
+    '
+  contact:
+    name: ramordeeple
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+  version: v1
+servers:
+- url: /
+tags:
+- name: Cards
+  description: Операции с собственными картами
+- name: Admin Users
+  description: Управление пользователями (админ)
+- name: Auth
+  description: Аутентификация
+- name: Admin cards
+  description: Администрирование карт
+paths:
+  /api/v1/cards/{id}/block:
+    post:
+      tags:
+      - Cards
+      summary: Запросить блокировку карты
+      operationId: requestBlock
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '401':
+          description: Неавторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Карта не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Нет прав
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '204':
+          description: Запрос принят
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - bearerAuth: []
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Вход в систему (без авторизации)
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Login rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceBusy'
+  /api/v1/admin/users:
+    post:
+      tags:
+      - Admin Users
+      summary: Создать пользователя
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator role required
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - bearerAuth: []
+  /api/v1/admin/cards:
+    post:
+      tags:
+      - Admin cards
+      summary: Создать карту пользователя
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardCreateRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CardResponse'
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator role required
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - bearerAuth: []
+  /api/v1/admin/cards/{id}/block:
+    post:
+      tags:
+      - Admin cards
+      summary: Заблокировать карту (админ)
+      operationId: block
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator role required
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - bearerAuth: []
+  /api/v1/admin/cards/{id}/activate:
+    post:
+      tags:
+      - Admin cards
+      summary: Активировать карту (админ)
+      operationId: activate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator role required
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - bearerAuth: []
+  /api/v1/cards:
+    get:
+      tags:
+      - Cards
+      summary: Список карт (фильтры + пагинация)
+      operationId: findMyCards
+      parameters:
+      - name: last4
+        in: query
+        description: Последние 4 цифры карты
+        required: false
+        schema:
+          type: string
+          description: Последние 4 цифры карты
+          example: 4242
+        example: 4242
+      - name: status
+        in: query
+        description: Статус карты
+        required: false
+        schema:
+          type: string
+          description: Статус карты
+          example: ACTIVE
+        example: ACTIVE
+      - name: expiryYear
+        in: query
+        description: Год истечения срока карты
+        required: false
+        schema:
+          type: string
+          description: Год истечения срока карты
+          example: 2030
+        example: 2030
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          minimum: 0
+          type: integer
+          default: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          minimum: 1
+          type: integer
+          default: 20
+      - name: sort
+        in: query
+        description: 'Sorting criteria in the format: property,(asc|desc). Default
+          sort order is ascending. Multiple sort criteria are supported.'
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageCardResponse'
+        '401':
+          description: Неавторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Нет прав
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - bearerAuth: []
+  /api/v1/cards/{id}/balance:
+    get:
+      tags:
+      - Cards
+      summary: Баланс карты
+      operationId: balance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceResponse'
+        '401':
+          description: Неавторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Карта не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Нет прав
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - bearerAuth: []
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Auth
+      summary: Проверка токена (требует авторизации)
+      operationId: me
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '401':
+          description: Authentication required
+      security:
+      - bearerAuth: []
+  /api/v1/admin/cards/{id}:
+    delete:
+      tags:
+      - Admin cards
+      summary: Удалить карту (админ)
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator role required
+        '500':
+          description: Deletion failed, including cards referenced by the transfer ledger
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - bearerAuth: []
+  /api/v1/cards/{id}:
+    get:
+      summary: Get a masked card owned by the caller
+      tags:
+      - Cards
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponse'
+        '401':
+          description: Authentication required
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+  /transfers/top-up:
+    post:
+      summary: Top up an owned card
+      tags:
+      - Transfers
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Success
+        '401':
+          description: Authentication required
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceBusy'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopUpRequest'
+  /transfers/own:
+    post:
+      summary: Transfer between owned cards or replay a receipt
+      tags:
+      - Transfers
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '401':
+          description: Authentication required
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Card in use or inactive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceBusy'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+  /api/v1/cards/load-test/{id}:
+    post:
+      summary: Run 10,000 reads of an owned card (dev profile)
+      tags:
+      - Cards
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Success
+        '401':
+          description: Authentication required
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceBusy'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+  /api/v1/cards/thread-test:
+    get:
+      summary: Get runtime thread information (dev profile)
+      tags:
+      - Cards
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          description: Authentication required
+  /api/v1/admin/debug/seed-modern:
+    post:
+      summary: Issue test cards (dev profile)
+      tags:
+      - Debug
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator role required
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      parameters:
+      - in: query
+        name: userId
+        schema:
+          type: integer
+          format: int64
+      - in: query
+        name: count
+        schema:
+          type: integer
+          minimum: 0
+          default: 10000
+  /api/v1/admin/debug/seed-classic:
+    post:
+      summary: Issue test cards (dev profile)
+      tags:
+      - Debug
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator role required
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      parameters:
+      - in: query
+        name: userId
+        schema:
+          type: integer
+          format: int64
+      - in: query
+        name: count
+        schema:
+          type: integer
+          minimum: 0
+          default: 10000
+components:
+  responses:
+    ServiceBusy:
+      description: Temporary service capacity limit or database timeout
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    LoginRequest:
+      required:
+      - password
+      - username
+      type: object
+      properties:
+        username:
+          type: string
+          description: Имя пользователя
+          example: admin
+        password:
+          type: string
+          description: Пароль
+          example: admin
+      description: Запрос на вход
+    TokenResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT токен для авторизации
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type:
+          type: string
+          description: Тип токена (обычно 'Bearer'
+          example: Bearer
+      description: Ответ с JWT-токеном
+    UserCreateRequest:
+      required:
+      - password
+      - username
+      type: object
+      properties:
+        username:
+          type: string
+          description: Имя пользователя
+          example: Bob
+        password:
+          maxLength: 2147483647
+          minLength: 8
+          type: string
+          description: Пароль
+          example: qwerty123
+      description: Создание пользователя (админ)
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID пользователя
+          format: int64
+          example: 2
+        username:
+          type: string
+          description: Имя пользователя
+          example: Patrick
+        enabled:
+          type: boolean
+          description: Активирован ли пользователь
+          example: true
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - USER
+      description: Информация о пользователе
+    CardCreateRequest:
+      required:
+      - number
+      - expiryYear
+      - expiryMonth
+      - ownerId
+      type: object
+      properties:
+        number:
+          pattern: ^[0-9]{16}$
+          type: string
+          description: Полный номер карты
+          example: '4111111111114242'
+        expiryMonth:
+          maximum: 12
+          minimum: 1
+          type: integer
+          description: Месяц истечения срока карты(1-12)
+          format: int32
+          example: 12
+        expiryYear:
+          minimum: 2024
+          type: integer
+          description: Год истечения срока карты
+          format: int32
+          example: 2030
+        ownerId:
+          type: integer
+          description: ID владельца (пользователя)
+          format: int64
+          example: 2
+    CardResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID карты
+          format: int64
+          example: 42
+        maskedNumber:
+          type: string
+          description: Маскированный номер карты
+          example: '**** **** **** 4242'
+        ownerUsername:
+          type: string
+          description: Имя владельца карты
+          example: Alice
+        expiryMonth:
+          type: integer
+          description: Месяц истечения срока действия карты (1-12)
+          format: int32
+          example: 12
+        expiryYear:
+          type: integer
+          description: Год истечения срока действия карты
+          format: int32
+          example: 2030
+        status:
+          type: string
+          description: Статус карты
+          example: ACTIVE
+          enum:
+          - ACTIVE
+          - BLOCKED
+          - EXPIRED
+        balance:
+          type: number
+          description: Текущий баланс
+          example: 15420.5
+      description: Информация о банковской карте пользователя
+    PageCardResponse:
+      type: object
+      properties:
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardResponse'
+        number:
+          type: integer
+          format: int32
+        first:
+          type: boolean
+        last:
+          type: boolean
+        numberOfElements:
+          type: integer
+          format: int32
+        sort:
+          $ref: '#/components/schemas/SortObject'
+        pageable:
+          $ref: '#/components/schemas/PageableObject'
+        empty:
+          type: boolean
+    PageableObject:
+      type: object
+      properties:
+        offset:
+          type: integer
+          format: int64
+        sort:
+          $ref: '#/components/schemas/SortObject'
+        pageSize:
+          type: integer
+          format: int32
+        pageNumber:
+          type: integer
+          format: int32
+        paged:
+          type: boolean
+        unpaged:
+          type: boolean
+    SortObject:
+      type: object
+      required:
+      - sorted
+      - unsorted
+      - empty
+      properties:
+        sorted:
+          type: boolean
+        unsorted:
+          type: boolean
+        empty:
+          type: boolean
+    BalanceResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID карты
+          format: int64
+          example: 42
+        balance:
+          type: number
+          description: Баланс карты
+          example: 15420.5
+      description: Баланс карты
+    MeResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID пользователя
+          format: int64
+          example: 1
+        username:
+          type: string
+          description: Имя пользователя
+          example: admin
+        role:
+          type: string
+          description: Роль пользователя
+          example: ADMIN
+      description: Информация о текущем пользователе
+    TopUpRequest:
+      type: object
+      required:
+      - cardId
+      - amount
+      - requestId
+      properties:
+        cardId:
+          type: integer
+          format: int64
+        amount:
+          type: number
+          minimum: 0.01
+          maximum: 9999999999999.99
+          multipleOf: 0.01
+        requestId:
+          type: string
+          minLength: 1
+          maxLength: 64
+    TransferRequest:
+      type: object
+      required:
+      - fromCardId
+      - toCardId
+      - amount
+      - requestId
+      properties:
+        fromCardId:
+          type: integer
+          format: int64
+        toCardId:
+          type: integer
+          format: int64
+        amount:
+          type: number
+          minimum: 0.01
+          maximum: 9999999999999.99
+          multipleOf: 0.01
+        requestId:
+          type: string
+          minLength: 1
+          maxLength: 64
+    TransferResponse:
+      type: object
+      required:
+      - id
+      - fromMasked
+      - toMasked
+      - amount
+      - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        fromMasked:
+          type: string
+        toMasked:
+          type: string
+        amount:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      required:
+      - timestamp
+      - code
+      - message
+      - details
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
+          additionalProperties: true
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

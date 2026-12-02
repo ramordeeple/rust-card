@@ -1,0 +1,50 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-bankcards}
+      SPRING_REDIS_HOST: redis
+      REDIS_PORT: 6379
+      APP_PORT: 8080
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-bankcards}
+      POSTGRES_USER: ${DB_USERNAME:-bank}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+    volumes: [bankcards_pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    profiles: [monitoring]
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro,z"]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: [monitoring]
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+volumes:
+  bankcards_pg: {}
