@@ -52,10 +52,13 @@ Throughput counts successful responses per second. Parentheses show the range ac
 
 Memory covers the application container alone. Idle is sampled just after readiness. Peaks are the highest values sampled every 100 ms during the measurement windows. Cgroup memory is the charge recorded by Linux for the container, including file-cache charges. Process RSS counts resident mappings and can be inflated by ZGC's heap mappings. [OpenJDK explanation of ZGC's RSS accounting](https://inside.java/2025/10/20/jdk-25-performance-improvements/#jdk-8350441-zgc-overhaul-page-allocation)
 
-| App | Image (MB) | Idle cgroup (MiB) | Peak cgroup (MiB) | Idle RSS (MiB) | Peak RSS (MiB) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Java | 292.5 | 1,007.3 | 1,024.0 | 1,502.8 | 2,509.8 |
-| Rust | 96.2 | 14.5 | 25.9 | 9.0 | 18.9 |
+| Metric | Java | Rust | Saved |
+|---|---:|---:|---:|
+| Idle container RAM | 1,007.3 MiB | 14.5 MiB | 992.8 MiB (98.6%) |
+| Peak container RAM | 1,024.0 MiB | 25.9 MiB | 998.1 MiB (97.5%) |
+| Local container image size | 292.5 MB | 96.2 MB | 196.3 MB (67.1%) |
+
+Process RSS was 1,502.8 MiB idle and 2,509.8 MiB peak for Java, and 9.0 MiB idle and 18.9 MiB peak for Rust.
 
 ### What explains the results
 
